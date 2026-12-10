@@ -1,0 +1,1 @@
+# simulador-punto-equilibrio
