@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de punto de equilibrio · Costos para la Toma de Decisiones</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1d2430; --muted:#5b6575; --line:#dde1e7;
+    --azul:#1f5fbf; --naranja:#d9761c; --gris:#7b8494; --violeta:#7b3fb5; --verde:#1e8a4c; --rojo:#c62828;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:#17325c;color:#fff;padding:18px 20px}
+  header h1{margin:0;font-size:1.45rem}
+  header p{margin:4px 0 0;opacity:.85;font-size:.95rem}
+  main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:360px 1fr}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .full{grid-column:1/-1}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:1.05rem;margin:0 0 12px}
+  .paso{display:inline-block;background:var(--azul);color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-size:.85rem;margin-right:6px}
+  .pregunta{background:#fff8e6;border-color:#f0d58a}
+  .pregunta p{margin:0}
+
+  /* Colores por variable (coinciden con el gráfico) */
+  .v-p{--c:#1f5fbf;--bgc:#eaf1fc}
+  .v-cv{--c:#d9761c;--bgc:#fdf0e3}
+  .v-cf{--c:#7b3fb5;--bgc:#f3ebfa}
+  .v-q{--c:#1e8a4c;--bgc:#e7f5ec}
+  .control[class*="v-"]{background:var(--bgc);border-left:6px solid var(--c);border-radius:10px;padding:10px 12px}
+  .control[class*="v-"] label{color:var(--c)}
+  .control[class*="v-"] input[type=range]{accent-color:var(--c)}
+  .control[class*="v-"] input.num-ar{border-color:var(--c);font-weight:600;color:var(--c)}
+  .campo[class*="v-"]{background:var(--bgc);border-left:6px solid var(--c);border-radius:8px;padding:8px 10px}
+  .campo[class*="v-"] label{color:var(--c)}
+  .campo[class*="v-"] input{border-color:var(--c)}
+  .chip{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+  /* Preguntas guía */
+  .pregunta .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .pregunta .momento{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#8a5a00}
+  .pregunta .nav{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
+  .pregunta .nav button{padding:6px 10px;font-size:.85rem;background:#fff;color:#8a5a00;border:1px solid #e0c070}
+  .pregunta .texto{font-size:1.05rem}
+  .pregunta details{margin-top:6px;font-size:.88rem;color:var(--muted)}
+  .pregunta summary{cursor:pointer;color:#8a5a00;font-weight:600}
+  .definir .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:900px){.definir .grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:520px){.definir .grid{grid-template-columns:1fr}}
+  .campo label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+  .campo input,.campo select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:1rem}
+  .campo input.error{border-color:var(--rojo);background:#fff5f5}
+  .campo .ayuda{font-size:.76rem;color:var(--muted)}
+  .acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .msg-error{color:var(--rojo);font-weight:600;font-size:.9rem}
+  .msg-ok{color:var(--verde);font-weight:600;font-size:.9rem}
+  .control{margin-bottom:16px}
+  .control label{display:block;font-weight:600;font-size:.95rem;margin-bottom:4px}
+  .control .fila{display:flex;gap:8px;align-items:center}
+  .control input[type=range]{flex:1;min-width:0;accent-color:var(--azul)}
+  .control input.num-ar{width:140px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:.95rem;text-align:right}
+  .control .rango{font-size:.78rem;color:var(--muted)}
+  button{background:var(--azul);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:.95rem;cursor:pointer}
+  button.secundario{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+  button:hover{filter:brightness(1.1)}
+  .w100{width:100%}
+  .principales{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media (max-width:520px){.principales{grid-template-columns:1fr}}
+  .big{border:1px solid var(--line);border-radius:10px;padding:12px;background:#f9fbff}
+  .big .t{font-size:.85rem;color:var(--muted)}
+  .big .v{font-size:2rem;font-weight:700;color:var(--azul);font-variant-numeric:tabular-nums;word-break:break-word}
+  .big .n{font-size:.78rem;color:var(--muted)}
+  .qe-doble{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}
+  .qe-doble .mini{font-size:.75rem;color:var(--muted)}
+  .qe-doble .v{font-size:1.6rem}
+  .qe-doble .reco{background:#e7f5ec;border-radius:8px;padding:4px 8px}
+  .qe-doble .reco .v{color:var(--verde)}
+  .secundarias{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media (max-width:700px){.secundarias{grid-template-columns:1fr 1fr}}
+  .sec{border:1px solid var(--line);border-radius:8px;padding:8px}
+  .sec .t{font-size:.78rem;color:var(--muted)}
+  .sec .v{font-size:1.1rem;font-weight:650;font-variant-numeric:tabular-nums;word-break:break-word}
+  .neg{color:var(--rojo)!important}
+  .pos{color:var(--verde)!important}
+  .etiqueta{display:inline-block;font-size:.75rem;font-weight:700;color:#fff;background:var(--rojo);border-radius:4px;padding:1px 6px;margin-left:4px}
+  .aviso{display:none;background:#fdecea;border:1px solid #f5b5b0;color:#8e1c1c;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-weight:600}
+  .formulas{font-family:ui-monospace,Consolas,monospace;font-size:.88rem;background:#f3f5f8;border-radius:8px;padding:10px 12px;margin-top:12px}
+  .formulas div{margin:2px 0}
+  .grafico svg{width:100%;height:auto;display:block}
+  .leyenda{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;margin-top:6px}
+  .leyenda span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:currentColor}
+  .limites{background:#f2f4f8}
+  .limites ul{margin:0;padding-left:20px}
+  .limites li{margin:3px 0}
+  .caso-actual{font-size:.85rem;color:var(--muted);margin:-6px 0 12px}
+  footer{text-align:center;font-size:.8rem;color:var(--muted);padding:12px 16px 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador de punto de equilibrio</h1>
+  <p>Costos para la Toma de Decisiones · Licenciatura en Administración de Empresas · FCE-UNaM · Unidad V · Empresas monoproductoras</p>
+</header>
+
+<main>
+  <section class="card pregunta full" aria-label="Preguntas guía">
+    <div class="top">
+      <span class="momento" id="pg_momento"></span>
+      <div class="nav">
+        <button type="button" id="pg_ant" aria-label="Pregunta anterior">◀ Anterior</button>
+        <span id="pg_num"></span>
+        <button type="button" id="pg_sig" aria-label="Pregunta siguiente">Siguiente ▶</button>
+      </div>
+    </div>
+    <p class="texto"><strong>Pregunta guía:</strong> <span id="pg_texto"></span> <em>Anotá tu predicción antes de mover los controles.</em></p>
+    <details id="pg_det"><summary>Pista</summary><span id="pg_pista"></span></details>
+  </section>
+
+  <!-- PASO 1: definir el caso -->
+  <section class="card definir full" aria-label="Definí el caso">
+    <h2><span class="paso">1</span>Definí el caso</h2>
+    <p style="margin:-4px 0 12px;font-size:.9rem;color:var(--muted)">Cargá los datos de cualquier empresa monoproductora (los de un ejercicio de la guía, de un caso real o inventados). Los valores precargados son solo un ejemplo.</p>
+    <div class="grid">
+      <div class="campo">
+        <label for="d_nombre">Nombre del caso</label>
+        <input id="d_nombre" type="text" placeholder="Ej.: Panadería, Ejercicio 3">
+        <div class="ayuda">Opcional</div>
+      </div>
+      <div class="campo">
+        <label for="d_unidad">Unidad de producto</label>
+        <input id="d_unidad" type="text" value="unidades">
+        <div class="ayuda">Ej.: unidades, kg, docenas, horas</div>
+      </div>
+      <div class="campo">
+        <label for="d_periodo">Período</label>
+        <select id="d_periodo">
+          <option value="mes" selected>Mes</option>
+          <option value="año">Año</option>
+          <option value="semana">Semana</option>
+          <option value="día">Día</option>
+        </select>
+        <div class="ayuda">Al que corresponden CF y Q</div>
+      </div>
+      <div></div>
+      <div class="campo v-p">
+        <label for="d_p">Precio de venta unitario (p) $</label>
+        <input id="d_p" class="num-ar" data-moneda="1" type="text" inputmode="decimal" autocomplete="off" value="120.000,00">
+        <div class="ayuda">Mayor que 0 · admite decimales con coma (ej.: 1.250,75)</div>
+      </div>
+      <div class="campo v-cv">
+        <label for="d_cv">Costo variable unitario (cv) $</label>
+        <input id="d_cv" class="num-ar" data-moneda="1" type="text" inputmode="decimal" autocomplete="off" value="70.000,00">
+        <div class="ayuda">0 o más · admite decimales con coma</div>
+      </div>
+      <div class="campo v-cf">
+        <label for="d_cf">Costos fijos del período (CF) $</label>
+        <input id="d_cf" class="num-ar" data-moneda="1" type="text" inputmode="decimal" autocomplete="off" value="12.000.000,00">
+        <div class="ayuda">0 o más · admite decimales con coma</div>
+      </div>
+      <div class="campo v-q">
+        <label for="d_q">Volumen esperado de ventas (Q)</label>
+        <input id="d_q" class="num-ar" type="text" inputmode="decimal" autocomplete="off" value="300">
+        <div class="ayuda">Mayor que 0, en unidades del período</div>
+      </div>
+    </div>
+    <div class="acciones">
+      <button id="aplicar" type="button">Aplicar y empezar a explorar</button>
+      <span id="d_msg" role="status"></span>
+    </div>
+  </section>
+
+  <!-- PASO 2: explorar -->
+  <section class="card" aria-label="Controles">
+    <h2><span class="paso">2</span>Explorá</h2>
+    <div class="caso-actual" id="caso_actual"></div>
+    <div class="control v-p">
+      <label for="p_r"><span class="chip"></span>Precio de venta unitario (p) · <span class="lbl-u">$ por unidad</span></label>
+      <div class="fila"><input type="range" id="p_r"><input type="text" inputmode="decimal" autocomplete="off" class="num-ar" data-moneda="1" id="p_n"></div>
+      <div class="rango" id="p_rg"></div>
+    </div>
+    <div class="control v-cv">
+      <label for="cv_r"><span class="chip"></span>Costo variable unitario (cv) · <span class="lbl-u">$ por unidad</span></label>
+      <div class="fila"><input type="range" id="cv_r"><input type="text" inputmode="decimal" autocomplete="off" class="num-ar" data-moneda="1" id="cv_n"></div>
+      <div class="rango" id="cv_rg"></div>
+    </div>
+    <div class="control v-cf">
+      <label for="cf_r"><span class="chip"></span>Costos fijos (CF) · <span class="lbl-per">$ por mes</span></label>
+      <div class="fila"><input type="range" id="cf_r"><input type="text" inputmode="decimal" autocomplete="off" class="num-ar" data-moneda="1" id="cf_n"></div>
+      <div class="rango" id="cf_rg"></div>
+    </div>
+    <div class="control v-q">
+      <label for="q_r"><span class="chip"></span>Volumen esperado de ventas (Q) · <span class="lbl-q">unidades por mes</span></label>
+      <div class="fila"><input type="range" id="q_r"><input type="text" inputmode="decimal" autocomplete="off" class="num-ar" id="q_n"></div>
+      <div class="rango" id="q_rg"></div>
+    </div>
+    <button id="reset" class="secundario w100" type="button">Volver al caso definido</button>
+  </section>
+
+  <section class="card" aria-label="Resultados">
+    <h2>Resultados</h2>
+    <div class="aviso" id="aviso">Con este precio cada unidad no cubre su costo variable: no existe punto de equilibrio.</div>
+    <div class="principales">
+      <div class="big">
+        <div class="t">Punto de equilibrio en unidades (Qe)</div>
+        <div class="qe-doble">
+          <div><div class="mini">Exacto (CF / cm)</div><div class="v" id="o_qe">–</div></div>
+          <div class="reco"><div class="mini">A recomendar (unidades enteras)</div><div class="v" id="o_qe_ent">–</div></div>
+        </div>
+        <div class="n" id="o_qe_nota">–</div>
+      </div>
+      <div class="big">
+        <div class="t">Punto de equilibrio económico (Ve)</div>
+        <div class="v" id="o_ve">–</div>
+        <div class="n">Ventas en pesos que igualan ingresos y costos totales</div>
+      </div>
+    </div>
+    <div class="secundarias">
+      <div class="sec"><div class="t">Contribución marginal unitaria (cm)</div><div class="v" id="o_cm">–</div></div>
+      <div class="sec"><div class="t">Razón de contribución (rc)</div><div class="v" id="o_rc">–</div></div>
+      <div class="sec"><div class="t">Resultado esperado (R)</div><div class="v" id="o_r">–</div></div>
+      <div class="sec"><div class="t">Margen de seguridad (MS%)</div><div class="v" id="o_ms">–</div></div>
+    </div>
+    <div class="formulas" aria-label="Fórmulas del modelo">
+      <div>cm = p − cv</div>
+      <div>rc = cm / p</div>
+      <div>Qe = CF / cm</div>
+      <div>Ve = Qe × p &nbsp;(= CF / rc)</div>
+      <div>R = cm × Q − CF</div>
+      <div>MS% = (Q − Qe) / Q × 100</div>
+    </div>
+    <div class="grafico" style="margin-top:14px">
+      <h2 style="margin-bottom:4px">Gráfico costo-volumen-utilidad</h2>
+      <svg id="svg" viewBox="0 0 720 400" role="img" aria-label="Gráfico costo-volumen-utilidad"></svg>
+      <div class="leyenda">
+        <span style="color:var(--azul)">Ingresos totales (p · x)</span>
+        <span style="color:var(--naranja)">Costos totales (CF + cv · x)</span>
+        <span style="color:var(--violeta)">Costos fijos (CF)</span>
+        <span style="color:var(--verde)">Volumen esperado (Q)</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card limites full">
+    <h2>Límites del modelo</h2>
+    <ul>
+      <li>Empresa monoproductora: un solo producto (para multiproductoras se necesita la mezcla de ventas).</li>
+      <li>Modelo lineal: precio y costo variable unitario constantes en todo el rango (no hay descuentos por volumen ni economías de escala).</li>
+      <li>Costos fijos constantes dentro del rango relevante (no hay costos semifijos ni escalones de capacidad).</li>
+      <li>Producción igual a ventas (sin variación de inventarios).</li>
+      <li>Equilibrio económico, no financiero (no considera amortizaciones ni plazos de cobro y pago).</li>
+      <li>No incluye impuesto a las ganancias ni incertidumbre en la demanda.</li>
+      <li>Valores en pesos de un momento dado: con inflación, precio y costos cambian en el tiempo y el equilibrio debe recalcularse.</li>
+    </ul>
+  </section>
+</main>
+<footer>Simulador paramétrico educativo · Diplomatura Enseñar y Aprender en la Era de la IA · Funciona sin conexión</footer>
+
+<script>
+// ===== Motor de cálculo (Bloque 4, fórmulas aprobadas por el docente) =====
+function calcular(p, cv, CF, Q){
+  const cm = p - cv;
+  const rc = cm / p;
+  const R = cm * Q - CF;
+  if (p <= cv){
+    return {cm, rc, R, existe:false, Qe:null, Ve:null, MS:null};
+  }
+  const Qe = CF / cm;
+  const Ve = Qe * p;
+  const MS = (Q - Qe) / Q * 100;
+  return {cm, rc, R, existe:true, Qe, Ve, MS};
+}
+
+// ===== Formato argentino =====
+const fNum = (x, d=0) => x.toLocaleString('es-AR', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fNumAuto = x => Number.isInteger(x) ? fNum(x, 0) : fNum(x, 2);
+const fPesosAuto = x => (x < 0 ? '−$' : '$') + fNumAuto(Math.abs(x));
+const fPesos = (x, d=0) => (x < 0 ? '−$' : '$') + fNum(Math.abs(x), d);
+const fPct = (x) => (x < 0 ? '−' : '') + fNum(Math.abs(x), 2) + ' %';
+const $ = id => document.getElementById(id);
+
+
+// ===== Carga de números en formato argentino (punto para miles, coma para decimales) =====
+function parseAR(str){
+  str = String(str).trim();
+  if (!str || !/^[\d.]*(,\d*)?$/.test(str)) return NaN;
+  return parseFloat(str.replace(/\./g, '').replace(',', '.'));
+}
+const fmtVal = (v, moneda) => moneda
+  ? (Math.round(v * 100) / 100).toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2})
+  : (Math.round(v * 1e4) / 1e4).toLocaleString('es-AR', {maximumFractionDigits:4});
+const esMoneda = id => id !== 'q';
+function formatearAR(str, maxDec = 4){
+  let limpio = str.replace(/[^\d,]/g, '');
+  const i = limpio.indexOf(',');
+  let ent = i >= 0 ? limpio.slice(0, i) : limpio;
+  let dec = i >= 0 ? limpio.slice(i + 1).replace(/,/g, '').slice(0, maxDec) : null;
+  ent = ent.replace(/^0+(?=\d)/, '');
+  if (ent === '' && dec !== null) ent = '0';
+  ent = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return dec !== null ? ent + ',' + dec : ent;
+}
+function formatoEnVivo(e){
+  const el = e.target, viejo = el.value;
+  const pos = el.selectionStart ?? viejo.length;
+  const signif = viejo.slice(0, pos).replace(/[^\d,]/g, '').length;
+  const nuevo = formatearAR(viejo, el.dataset.moneda ? 2 : 4);
+  if (nuevo === viejo) return;
+  el.value = nuevo;
+  let k = 0, c = 0;
+  while (k < nuevo.length && c < signif){ if (/[\d,]/.test(nuevo[k])) c++; k++; }
+  el.setSelectionRange(k, k);
+}
+document.querySelectorAll('.num-ar').forEach(el => {
+  el.addEventListener('input', formatoEnVivo);
+  el.addEventListener('blur', () => { const v = parseAR(el.value); if (!isNaN(v)) el.value = fmtVal(v, !!el.dataset.moneda); });
+});
+
+// ===== Estado =====
+const ids = ['p','cv','cf','q'];
+let base = null;            // caso definido por el usuario
+const estado = {};          // valores que se están explorando
+let unidad = 'unidades', periodo = 'mes';
+
+// Paso "lindo" para el deslizador: 1, 2 o 5 × 10^n, ~200 pasos en el rango
+function pasoLindo(max){
+  const crudo = max / 200;
+  if (crudo <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(crudo)));
+  const f = crudo / e;
+  const paso = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+  return paso >= 1 ? Math.round(paso) : paso;
+}
+function maxLindo(v){
+  if (v <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v)));
+  return Math.ceil(v / e) * e;
+}
+// Rango del deslizador: de 0 a ~3 veces el valor del caso
+function configurarRango(id, max){
+  const r = $(id+'_r'), paso = pasoLindo(max);
+  r.min = (id === 'p' || id === 'q') ? paso : 0; r.max = max;
+  r.step = esMoneda(id) ? 'any' : paso;   // precios y costos: enteros y decimales
+  const pre = (id === 'q') ? '' : '$';
+  const suf = (id === 'q') ? ' ' + unidad : '';
+  $(id+'_rg').textContent = `Deslizador de ${pre}${fNumAuto(+r.min)} a ${pre}${fNumAuto(max)}${suf} (en el campo podés escribir cualquier valor)`;
+}
+function rangosDesde(b){
+  configurarRango('p', maxLindo(3 * b.p));
+  configurarRango('cv', maxLindo(3 * Math.max(b.cv, b.p)));
+  configurarRango('cf', maxLindo(3 * (b.cf > 0 ? b.cf : b.p * b.q)));
+  configurarRango('q', maxLindo(3 * b.q));
+}
+
+function setValor(id, v){
+  estado[id] = v;
+  const r = $(id+'_r');
+  if (v > +r.max) configurarRango(id, maxLindo(v * 1.5));
+  r.value = v;
+  $(id+'_n').value = fmtVal(v, esMoneda(id));
+}
+
+// ===== Paso 1: definir el caso =====
+function leerDefinicion(){
+  const campos = {p:'d_p', cv:'d_cv', cf:'d_cf', q:'d_q'};
+  const v = {}, errores = [];
+  for (const k in campos){
+    const el = $(campos[k]);
+    const x = parseAR(el.value);
+    let ok = !isNaN(x) && isFinite(x) && x >= 0;
+    if ((k === 'p' || k === 'q') && !(x > 0)) ok = false;
+    el.classList.toggle('error', !ok);
+    if (!ok) errores.push(k);
+    v[k] = x;
+  }
+  return {v, errores};
+}
+function aplicar(){
+  const {v, errores} = leerDefinicion();
+  const msg = $('d_msg');
+  if (errores.length){
+    msg.className = 'msg-error';
+    msg.textContent = 'Revisá los campos marcados: el precio y el volumen deben ser mayores que 0, y los costos no pueden ser negativos.';
+    return;
+  }
+  unidad = ($('d_unidad').value.trim() || 'unidades');
+  periodo = $('d_periodo').value;
+  const nombre = $('d_nombre').value.trim();
+  base = v;
+  document.querySelectorAll('.lbl-u').forEach(e => e.textContent = '$ por unidad' + (unidad === 'unidades' ? '' : ' (' + unidad + ')'));
+  document.querySelectorAll('.lbl-per').forEach(e => e.textContent = '$ por ' + periodo);
+  document.querySelectorAll('.lbl-q').forEach(e => e.textContent = unidad + ' por ' + periodo);
+  $('caso_actual').textContent = (nombre ? 'Caso: ' + nombre + ' · ' : 'Caso definido · ') +
+    `p ${fPesos(v.p, 2)} · cv ${fPesos(v.cv, 2)} · CF ${fPesos(v.cf, 2)} · Q ${fNumAuto(v.q)} ${unidad}`;
+  rangosDesde(v);
+  ids.forEach(id => setValor(id, v[id]));
+  msg.className = 'msg-ok';
+  msg.textContent = 'Caso aplicado. Ahora mové los controles del paso 2.';
+  actualizar();
+}
+$('aplicar').addEventListener('click', aplicar);
+
+// ===== Paso 2: explorar =====
+function vincular(id){
+  const r = $(id+'_r'), n = $(id+'_n');
+  r.addEventListener('input', () => {
+    const v = esMoneda(id) ? Math.round(+r.value * 100) / 100 : +r.value;
+    estado[id] = v; n.value = fmtVal(v, esMoneda(id)); actualizar();
+  });
+  n.addEventListener('input', () => {
+    const v = parseAR(n.value);
+    if (isNaN(v) || v < 0) return;
+    if ((id === 'p' || id === 'q') && v === 0) return;
+    estado[id] = v;
+    if (v > +r.max) configurarRango(id, maxLindo(v * 1.5));
+    r.value = v;
+    actualizar();
+  });
+  n.addEventListener('change', () => { n.value = fmtVal(estado[id], esMoneda(id)); });
+}
+ids.forEach(vincular);
+$('reset').addEventListener('click', () => {
+  if (!base) return;
+  rangosDesde(base);
+  ids.forEach(id => setValor(id, base[id]));
+  actualizar();
+});
+
+// ===== Salidas =====
+function actualizar(){
+  const {p, cv, cf, q} = estado;
+  const r = calcular(p, cv, cf, q);
+  $('aviso').style.display = r.existe ? 'none' : 'block';
+  $('o_cm').textContent = fPesos(r.cm, 2);
+  $('o_cm').className = 'v' + (r.cm <= 0 ? ' neg' : '');
+  $('o_rc').textContent = fPct(r.rc * 100);
+  $('o_r').textContent = fPesos(r.R, 2);
+  $('o_r').className = 'v ' + (r.R < 0 ? 'neg' : 'pos');
+  if (r.existe){
+    $('o_qe').textContent = fNum(r.Qe, 2);
+    const qEnt = Math.ceil(r.Qe - 1e-9);
+    $('o_qe_ent').innerHTML = fNum(qEnt) + ' <span style="font-size:.9rem">' + unidad.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</span>';
+    if (Math.abs(r.Qe - Math.round(r.Qe)) < 1e-9){
+      $('o_qe_nota').textContent = 'El equilibrio cae justo en un número entero: con ' + fNum(qEnt) + ' ' + unidad + ' el resultado es $0.';
+    } else {
+      const rEnt = r.cm * qEnt - cf, rAnt = r.cm * (qEnt - 1) - cf;
+      $('o_qe_nota').textContent = 'Se redondea hacia arriba porque no se venden fracciones: con ' + fNum(qEnt - 1) + ' el resultado es ' +
+        fPesos(rAnt, 2) + ' (pérdida); con ' + fNum(qEnt) + ' es ' + fPesos(rEnt, 2) + '.';
+    }
+    $('o_ve').textContent = fPesos(r.Ve, 2);
+    if (r.MS < 0){
+      $('o_ms').innerHTML = fPct(r.MS) + '<span class="etiqueta">Zona de pérdida</span>';
+      $('o_ms').className = 'v neg';
+    } else {
+      $('o_ms').textContent = fPct(r.MS);
+      $('o_ms').className = 'v pos';
+    }
+  } else {
+    $('o_qe').textContent = 'No existe';
+    $('o_qe_ent').textContent = '–';
+    $('o_qe_nota').textContent = '';
+    $('o_ve').textContent = 'No existe';
+    $('o_ms').textContent = 'No existe';
+    $('o_ms').className = 'v';
+  }
+  dibujar(p, cv, cf, q, r);
+}
+
+// ===== Gráfico CVU (SVG propio) =====
+function dibujar(p, cv, CF, Q, r){
+  const svg = $('svg');
+  const W = 720, H = 400, m = {l:92, r:20, t:16, b:48};
+  const xMax = 2 * Math.max(r.existe ? r.Qe : 0, Q) || 1;
+  const yMax = (Math.max(p * xMax, CF + cv * xMax) * 1.05) || 1;
+  const X = x => m.l + x / xMax * (W - m.l - m.r);
+  const Y = y => H - m.b - y / yMax * (H - m.t - m.b);
+  const corto = v => {
+    if (v >= 1e9) return '$' + fNum(v / 1e9, v / 1e9 < 10 ? 1 : 0) + ' mil M';
+    if (v >= 1e6) return '$' + fNum(v / 1e6, v / 1e6 < 10 ? 1 : 0) + ' M';
+    if (v >= 1e3) return '$' + fNum(v / 1e3, v / 1e3 < 10 ? 1 : 0) + ' mil';
+    if (v === 0) return '$0';
+    return '$' + fNum(v, v < 10 ? 1 : 0);
+  };
+  const ejeX = v => xMax >= 50 ? fNum(v, 0) : fNum(v, 1);
+  let s = '';
+  for (let i = 0; i <= 5; i++){
+    const yv = yMax * i / 5, xv = xMax * i / 5;
+    s += `<line x1="${m.l}" y1="${Y(yv)}" x2="${W - m.r}" y2="${Y(yv)}" stroke="#eceff3"/>`;
+    s += `<text x="${m.l - 8}" y="${Y(yv) + 4}" font-size="12" text-anchor="end" fill="#5b6575">${corto(yv)}</text>`;
+    s += `<text x="${X(xv)}" y="${H - m.b + 18}" font-size="12" text-anchor="middle" fill="#5b6575">${ejeX(xv)}</text>`;
+  }
+  s += `<line x1="${m.l}" y1="${Y(0)}" x2="${W - m.r}" y2="${Y(0)}" stroke="#1d2430"/>`;
+  s += `<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${Y(0)}" stroke="#1d2430"/>`;
+  const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 8}" font-size="13" text-anchor="middle" fill="#1d2430">Cantidad vendida por ${periodo} (${esc(unidad)})</text>`;
+  s += `<line x1="${X(0)}" y1="${Y(CF)}" x2="${X(xMax)}" y2="${Y(CF)}" stroke="#7b3fb5" stroke-width="2" stroke-dasharray="6 4"/>`;
+  s += `<line x1="${X(0)}" y1="${Y(CF)}" x2="${X(xMax)}" y2="${Y(CF + cv * xMax)}" stroke="#d9761c" stroke-width="3"/>`;
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(xMax)}" y2="${Y(p * xMax)}" stroke="#1f5fbf" stroke-width="3"/>`;
+  s += `<line x1="${X(Q)}" y1="${m.t}" x2="${X(Q)}" y2="${Y(0)}" stroke="#1e8a4c" stroke-width="2" stroke-dasharray="4 3"/>`;
+  s += `<text x="${X(Q) + 5}" y="${m.t + 14}" font-size="12" fill="#1e8a4c">Q = ${fNumAuto(Q)}</text>`;
+  if (r.existe){
+    const cx = X(r.Qe), cy = Y(r.Ve);
+    s += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${Y(0)}" stroke="#1d2430" stroke-dasharray="2 3"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="7" fill="#fff" stroke="#1d2430" stroke-width="3"/>`;
+    const izq = cx > m.l + 230;
+    s += `<text x="${cx + (izq ? -12 : 12)}" y="${cy - (izq ? 14 : -22)}" font-size="13" font-weight="700" text-anchor="${izq ? 'end' : 'start'}" fill="#1d2430" stroke="#fff" stroke-width="4" paint-order="stroke">PE: ${fNum(r.Qe, 2)} · ${fPesos(r.Ve, 0)}</text>`;
+  } else {
+    s += `<text x="${(m.l + W) / 2}" y="${m.t + 40}" font-size="14" font-weight="700" text-anchor="middle" fill="#c62828">Las rectas de ingresos y costos totales no se cruzan</text>`;
+  }
+  svg.innerHTML = s;
+}
+
+
+// ===== Preguntas guía =====
+const PREGUNTAS = [
+  {m:'Inicio · concepto', t:'Antes de mirar el resultado, calculá a mano el punto de equilibrio de tu caso. ¿Coincide con el simulador? ¿Dónde lo ves en el gráfico?', h:'Qe = CF / cm. En el gráfico es el cruce entre la recta de ingresos totales (azul) y la de costos totales (naranja).'},
+  {m:'Inicio · concepto', t:'En el punto de equilibrio, ¿cuánto vale el resultado? ¿Qué parte de la contribución marginal total cubre los costos fijos?', h:'En Qe se cumple cm × Qe = CF: toda la contribución marginal se destina a cubrir los costos fijos y el resultado es cero.'},
+  {m:'Sensibilidad', t:'¿Qué mueve más tu punto de equilibrio: bajar el precio un 10 % o que los costos fijos suban un 10 %?', h:'Una suba de CF mueve Qe en la misma proporción. Una baja de precio reduce la cm, que está en el denominador: el efecto es más que proporcional.'},
+  {m:'Sensibilidad', t:'Si el costo variable unitario sube un 10 %, ¿el punto de equilibrio sube más, menos o igual que un 10 %? ¿De qué depende?', h:'Depende de qué proporción del precio es costo variable: cuanto menor es la razón de contribución (rc), más sensible es Qe a cambios en cv.'},
+  {m:'Sensibilidad', t:'Si duplicás los costos fijos, ¿se duplica el punto de equilibrio? ¿Y si duplicás el precio, se reduce a la mitad?', h:'Qe es proporcional a CF, pero no al precio: si p se duplica y cv no cambia, la cm más que se duplica, así que Qe baja a menos de la mitad.'},
+  {m:'Sensibilidad', t:'Acercá el precio al costo variable unitario. ¿Qué le pasa al punto de equilibrio? ¿Por qué el gráfico deja de mostrar el cruce cuando p ≤ cv?', h:'Con cm cercana a 0, Qe tiende a infinito. Con p ≤ cv, cada unidad vendida agranda la pérdida: las rectas no se cruzan.'},
+  {m:'Desequilibrio', t:'Con tu volumen esperado, ¿cuál es el precio mínimo para no perder? Calculalo y verificalo en el simulador.', h:'pv = CF / Q + cp (con la notación del simulador: p = CF / Q + cv).'},
+  {m:'Desequilibrio', t:'¿Cuánto pueden subir los costos fijos sin que la empresa entre en pérdida con el volumen esperado?', h:'CF = Q × (pv − cp). Compará ese valor con tus costos fijos actuales.'},
+  {m:'Desequilibrio', t:'Con el precio y el volumen esperado actuales, ¿cuál es el costo variable unitario máximo que tolera la empresa?', h:'cp = pv − CF / Q (en el simulador: cv = p − CF / Q).'},
+  {m:'Cierre · margen de seguridad', t:'¿Cuánto pueden caer las ventas esperadas antes de entrar en pérdida? ¿Qué te dice el margen de seguridad sobre el riesgo de la empresa?', h:'El MS% indica en qué porcentaje pueden caer las ventas respecto de Q antes de llegar al punto de equilibrio.'},
+  {m:'Cierre · margen de seguridad', t:'Armá dos escenarios con el mismo resultado esperado pero distinto margen de seguridad. ¿Cuál es más riesgoso y por qué?', h:'Probá uno con costos fijos altos y cv bajo, y otro con costos fijos bajos y cv alto.'},
+  {m:'Cierre · límites del modelo', t:'¿Qué supuestos del modelo no se cumplirían en tu caso real? ¿Cómo cambiaría eso el punto de equilibrio?', h:'Revisá el recuadro de límites del modelo: linealidad, rango relevante, monoproducción, inventarios, inflación.'}
+];
+let pgi = 2;   // arranca en la pregunta del 10 %
+function mostrarPregunta(){
+  const q = PREGUNTAS[pgi];
+  $('pg_momento').textContent = q.m;
+  $('pg_texto').textContent = q.t;
+  $('pg_pista').textContent = q.h;
+  $('pg_num').textContent = `${pgi + 1} de ${PREGUNTAS.length}`;
+  $('pg_det').open = false;
+}
+$('pg_ant').addEventListener('click', () => { pgi = (pgi - 1 + PREGUNTAS.length) % PREGUNTAS.length; mostrarPregunta(); });
+$('pg_sig').addEventListener('click', () => { pgi = (pgi + 1) % PREGUNTAS.length; mostrarPregunta(); });
+mostrarPregunta();
+
+aplicar();
+$('d_msg').textContent = 'Ejemplo precargado. Reemplazá los valores por los de tu caso y apretá «Aplicar».';
+$('d_msg').className = '';
+</script>
+</body>
+</html>
